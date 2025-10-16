@@ -1,0 +1,44 @@
+FUNCTION_BLOCK vehicle_controller
+
+VAR_INPUT
+    delta_distance : REAL;
+    delta_speed : REAL;
+END_VAR
+
+VAR_OUTPUT
+    delta_acceleration : REAL;
+END_VAR
+
+FUZZIFY delta_distance
+    TERM Close := (-300, 1) (-150, 1) (0, 0);
+    TERM OK := (-150, 0) (0, 1) (50, 0);
+    TERM Far := (0, 0) (50, 1) (100, 1);
+END_FUZZIFY
+
+FUZZIFY delta_speed
+    TERM Slow := (-95, 1) (-50, 1) (0, 0);
+    TERM OK := (-50, 0) (0, 1) (50, 0);
+    TERM Fast := (0, 0) (50, 1) (95, 1);
+END_FUZZIFY
+
+DEFUZZIFY delta_acceleration
+    TERM Decelerate := (-0.5, 1) (-0.25, 1) (0, 0);
+    TERM Constant := (-0.25, 0) (0, 1) (0.25, 0);
+    TERM Accelerate := (0, 0) (0.25, 1) (0.5, 1);
+    METHOD : COG;
+    DEFAULT := 0;
+END_DEFUZZIFY
+
+RULEBLOCK Rules
+    RULE 1 : IF delta_distance IS Close AND delta_speed IS Slow THEN delta_acceleration IS Decelerate;
+    RULE 2 : IF delta_distance IS Close AND delta_speed IS OK THEN delta_acceleration IS Decelerate;
+    RULE 3 : IF delta_distance IS Close AND delta_speed IS Fast THEN delta_acceleration IS Decelerate;
+    RULE 4 : IF delta_distance IS OK AND delta_speed IS Slow THEN delta_acceleration IS Constant;
+    RULE 5 : IF delta_distance IS OK AND delta_speed IS OK THEN delta_acceleration IS Constant;
+    RULE 6 : IF delta_distance IS OK AND delta_speed IS Fast THEN delta_acceleration IS Decelerate;
+    RULE 7 : IF delta_distance IS Far AND delta_speed IS Slow THEN delta_acceleration IS Accelerate;
+    RULE 8 : IF delta_distance IS Far AND delta_speed IS OK THEN delta_acceleration IS Constant;
+    RULE 9 : IF delta_distance IS Far AND delta_speed IS Fast THEN delta_acceleration IS Decelerate;
+END_RULEBLOCK
+
+END_FUNCTION_BLOCK

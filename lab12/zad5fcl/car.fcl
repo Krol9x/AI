@@ -1,0 +1,61 @@
+FUNCTION_BLOCK car_control
+
+// Wejściowe zmienne lingwistyczne
+VAR_INPUT
+    odleglosc : REAL;
+    predkosc_aktualna : REAL;
+END_VAR
+
+// Wyjściowa zmienna lingwistyczna
+VAR_OUTPUT
+    zmiana_predkosci : REAL;
+END_VAR
+
+// Wartości zmiennej wejściowej 'odleglosc'
+FUZZIFY odleglosc
+    TERM mala := (0, 1) (250, 1) (400, 0);
+    TERM srednia := (300, 0) (500, 1) (700, 0);
+    TERM duza := (710, 0) (750, 1) (1000, 1);
+END_FUZZIFY
+
+// Wartości zmiennej wejściowej 'predkosc_aktualna'
+FUZZIFY predkosc_aktualna
+    TERM niska := (0, 1) (20, 1) (60, 0);
+    TERM srednia := (20, 0) (60, 1) (100, 0);
+    TERM wysoka := (60, 0) (100, 1) (120, 1);
+END_FUZZIFY
+
+// Wartości zmiennej wyjściowej 'zmiana_predkosci'
+DEFUZZIFY zmiana_predkosci
+    TERM zmniejsz_duzo := (-50, 1) (-30, 1) (-10, 0);
+    TERM zmniejsz_malo := (-30, 0) (-10, 1) (0, 0);
+    TERM bez_zmian := (-10, 0) (0, 1) (10, 0);
+    TERM zwieksz_malo := (0, 0) (10, 1) (30, 0);
+    TERM zwieksz_duzo := (10, 0) (30, 1) (50, 1);
+
+    // Metoda wyostrzania 'Center Of Gravity'
+    METHOD : COG;
+    // Wartość domyślna - gdy nie zadziała żadna reguła
+    DEFAULT := 0;
+END_DEFUZZIFY
+
+RULEBLOCK No1
+    // Operator AND 
+    AND : MIN;
+    // Aktywacja - implikacja
+    ACT : PROD;
+    // Akumulacja (jak sumujemy zbiory na wyjściu bloku wnioskowania)
+    ACCU : MAX;
+
+    RULE 1 : IF odleglosc IS mala AND predkosc_aktualna IS wysoka THEN zmiana_predkosci IS zmniejsz_duzo;
+    RULE 2 : IF odleglosc IS mala AND predkosc_aktualna IS srednia THEN zmiana_predkosci IS zmniejsz_malo;
+    RULE 3 : IF odleglosc IS mala AND predkosc_aktualna IS niska THEN zmiana_predkosci IS bez_zmian;
+    RULE 4 : IF odleglosc IS srednia AND predkosc_aktualna IS wysoka THEN zmiana_predkosci IS zmniejsz_malo;
+    RULE 5 : IF odleglosc IS srednia AND predkosc_aktualna IS srednia THEN zmiana_predkosci IS bez_zmian;
+    RULE 6 : IF odleglosc IS srednia AND predkosc_aktualna IS niska THEN zmiana_predkosci IS zwieksz_malo;
+    RULE 7 : IF odleglosc IS duza AND predkosc_aktualna IS wysoka THEN zmiana_predkosci IS bez_zmian;
+    RULE 8 : IF odleglosc IS duza AND predkosc_aktualna IS srednia THEN zmiana_predkosci IS zwieksz_malo;
+    RULE 9 : IF odleglosc IS duza AND predkosc_aktualna IS niska THEN zmiana_predkosci IS zwieksz_duzo;
+END_RULEBLOCK
+
+END_FUNCTION_BLOCK
